@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - Universal Stationery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body>
+
+    <header class="navbar-header fixed-header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-pencil-alt"></i> Universal Stationery
+            </a>
+            
+            <nav class="main-nav">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link"><i class="fas fa-home"></i> Home</a></li>
+                    <li><a href="cart.html" class="nav-link"><i class="fas fa-shopping-cart"></i> Back to Cart</a></li>
+                </ul>
+            </nav>
+
+            <div class="utility-icons">
+                <a href="cart.html" class="icon-link cart-link" aria-label="Shopping Cart">
+                    <i class="fas fa-shopping-cart cart-icon"></i> <span class="cart-count" style="display: none;">0</span>
+                </a>
+            </div>
+        </div>
+    </header>
+    
+    <main class="container main-content-container">
+
+        <section class="checkout-process-section">
+            <h1 class="section-title"><i class="fas fa-credit-card"></i> Checkout</h1>
+            
+            <div class="checkout-container">
+                
+                <div class="checkout-shipping">
+                    <h3>Shipping Details</h3>
+                    <form id="checkout-form">
+                        <div class="form-group">
+                            <label for="fullName">Full Name</label>
+                            <input type="text" id="fullName" name="fullName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email Address</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="address">Address Line 1</label>
+                            <textarea id="address" name="address" rows="3" required></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="city">City</label>
+                                <input type="text" id="city" name="city" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="zip">Zip/Postal Code</label>
+                                <input type="text" id="zip" name="zip" required>
+                            </div>
+                        </div>
+
+                        <h3>Payment Method</h3>
+                        <div class="payment-method">
+                            <label class="radio-label">
+                                <input type="radio" name="paymentMethod" value="COD" checked>
+                                <i class="fas fa-money-bill-wave"></i> Cash on Delivery (COD)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="paymentMethod" value="Card">
+                                <i class="fas fa-credit-card"></i> Credit / Debit Card (Mock Payment)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="paymentMethod" value="UPI">
+                                <i class="fas fa-mobile-alt"></i> UPI / Net Banking (Mock Payment)
+                            </label>
+                        </div>
+
+                        <div class="checkout-actions">
+                            <button type="button" class="btn btn-primary btn-lg" onclick="handlePlaceOrder()">
+                                <i class="fas fa-box"></i> Place Order
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="checkout-summary">
+                    <div id="checkout-summary-card">
+                        <p style="text-align: center; padding: 20px;">Calculating Order Summary...</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <script src="script5.js"></script>
+    <script>
+        
+        const summaryCardEl = document.getElementById('checkout-summary-card');
+
+        /**
+         * Calculates and renders the final order summary for the checkout page.
+         */
+        function renderCheckoutSummary() {
+            const cartItems = window.getCartItems ? window.getCartItems() : [];
+            const allProducts = window.getProducts ? window.getProducts() : [];
+
+            if (!summaryCardEl) return;
+            
+            if (cartItems.length === 0) {
+                summaryCardEl.innerHTML = `
+                    <div class="summary-card">
+                        <h2>Order Summary</h2>
+                        <p style="color: red;">Your cart is empty. Please return to cart.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Calculate Totals
+            const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const shipping = subtotal >= 500 ? 0 : 40; // Free shipping over 500
+            const grandTotal = subtotal + shipping;
+
+            // Item List HTML
+            let itemListHtml = '<div class="item-list-container">';
+            cartItems.forEach(item => {
+                itemListHtml += `
+                    <div class="summary-item-row">
+                        <span>${item.name} (x${item.quantity})</span>
+                        <span>₹ ${(item.price * item.quantity).toFixed(0)}</span>
+                    </div>
+                `;
+            });
+            itemListHtml += '</div>';
+
+            // Summary Card HTML
+            summaryCardEl.innerHTML = `
+                <div class="summary-card">
+                    <h2>Order Summary</h2>
+                    
+                    ${itemListHtml}
+
+                    <div class="summary-row">
+                        <span>Subtotal (${cartItems.length} items):</span>
+                        <span>₹ ${subtotal.toFixed(0)}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Shipping:</span>
+                        <span class="shipping-price">${shipping === 0 ? 'FREE' : `₹ ${shipping}`}</span>
+                    </div>
+                    <div class="summary-row total-row">
+                        <strong>Grand Total:</strong>
+                        <strong>₹ ${grandTotal.toFixed(0)}</strong>
+                    </div>
+                    </div>
+            `;
+        }
+        
+        /**
+         * Handles the Place Order button click, validates form, and calls placeOrder from script.js
+         */
+        function handlePlaceOrder() {
+            // Get form values
+            const fullName = document.getElementById('fullName').value.trim();
+            const address = document.getElementById('address').value.trim();
+            const city = document.getElementById('city').value.trim();
+            const zip = document.getElementById('zip').value.trim();
+            const email = document.getElementById('email').value.trim();
+            
+            // Basic Validation
+            if (!fullName || !address || !city || !zip || !email) {
+                showNotification("Please fill in all shipping details.", 'error');
+                return;
+            }
+
+            // Check if cart is empty before placing order
+            if (window.getCartItems().length === 0) {
+                showNotification("Cannot place order. Your cart is empty.", 'error');
+                return;
+            }
+
+            // Get selected payment method
+            const selectedPaymentEl = document.querySelector('input[name="paymentMethod"]:checked');
+            const selectedPayment = selectedPaymentEl ? selectedPaymentEl.value : 'N/A';
+            
+            // Collect customer details
+            const customerDetails = {
+                customerName: fullName,
+                shippingAddress: `${address}, ${city} - ${zip}`,
+                paymentMethod: selectedPayment,
+                email: email
+            };
+
+            const orderPlaced = window.placeOrder(customerDetails); // Call the core logic
+
+            if (orderPlaced) {
+                // Redirect to the home page after success
+                setTimeout(() => {
+                    window.location.href = 'index.html'; 
+                }, 1500); 
+            }
+        }
+
+        // Initial setup on page load
+        document.addEventListener('DOMContentLoaded', () => {
+             // Need a slight delay to ensure script.js has run initializeProducts and set up listeners
+             setTimeout(() => {
+                if (typeof initializeProducts === 'function') {
+                    initializeProducts(); // Ensures products are available for calculating totals
+                }
+                renderCheckoutSummary();
+                updateCartCountBadge(); 
+                updateWishlistCountBadge();
+            }, 50); 
+        });
+    </script>
+</body>
+</html>

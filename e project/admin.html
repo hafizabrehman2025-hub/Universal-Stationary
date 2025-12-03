@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Universal Stationery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css"> 
+    <link rel="stylesheet" href="admin.css"> 
+</head>
+<body>
+
+    <header class="navbar-header fixed-header">
+        <div class="container nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-pencil-alt"></i> Universal Stationery
+            </a>
+            
+            <nav class="main-nav">
+                <ul class="nav-list">
+                    <li><a href="index.html" class="nav-link"><i class="fas fa-home"></i> Back to Shop</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+    
+    <main class="container main-content-container">
+
+        <section class="admin-dashboard">
+            <h2 class="page-title"><i class="fas fa-chart-line"></i> Admin Dashboard</h2>
+            
+            <div class="dashboard-widgets">
+                <div class="widget total-orders">
+                    <i class="fas fa-box-open"></i>
+                    <h3>Total Orders</h3>
+                    <p id="total-orders-count">0</p>
+                </div>
+                <div class="widget total-revenue">
+                    <i class="fas fa-rupee-sign"></i>
+                    <h3>Total Revenue</h3>
+                    <p id="total-revenue-count">¹ 0</p>
+                </div>
+                <div class="widget pending-orders">
+                    <i class="fas fa-clock"></i>
+                    <h3>Pending Orders</h3>
+                    <p id="pending-orders-count">0</p>
+                </div>
+            </div>
+
+            <h2 class="section-title"><i class="fas fa-clipboard-list"></i> Recent Orders</h2>
+            
+            <div class="table-container" id="orders-table-container">
+                <p style="text-align: center; padding: 40px; color: #777;">Loading orders data...</p>
+            </div>
+            
+        </section>
+
+    </main>
+
+    <div id="notification-container"></div> 
+
+    <script src="script.js"></script>
+    <script>
+        
+        /**
+         * Fetches mock order data, calculates totals, and renders the dashboard.
+         * This function should be called on page load.
+         */
+        function renderAdminDashboard() {
+            // Assumes getOrders() and getProducts() are available from script.js
+            const allOrders = window.getOrders ? window.getOrders() : [];
+            const allProducts = window.getProducts ? window.getProducts() : [];
+            
+            let totalOrders = allOrders.length;
+            let totalRevenue = 0;
+            let pendingOrders = 0;
+
+            // Calculate totals
+            allOrders.forEach(order => {
+                totalRevenue += order.totalAmount;
+                if (order.status === 'Pending') {
+                    pendingOrders++;
+                }
+            });
+
+            // Format total revenue to remove decimal if it's .00
+            totalRevenue = Math.round(totalRevenue); 
+            
+            // Render Orders Table
+            const ordersTableContainerEl = document.getElementById('orders-table-container');
+            if (allOrders.length === 0) {
+                 ordersTableContainerEl.innerHTML = `
+                    <p style="text-align: center; padding: 40px; color: #777;">
+                        No orders have been placed yet.
+                    </p>
+                `;
+            } else {
+                let tableHtml = `
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                allOrders.forEach(order => {
+                    const itemsString = order.items.map(item => {
+                        const product = allProducts.find(p => p.id === item.productId);
+                        return `${item.quantity}x ${product ? product.name : 'N/A'}`;
+                    }).join(', ');
+                    
+                    let statusClass = order.status ? `status-${order.status.toLowerCase()}` : 'status-pending';
+
+                    // Use a <select> dropdown to allow status change directly
+                    const statusSelectHtml = `
+                        <select class="status-select ${statusClass}" onchange="updateOrder(${order.id}, this.value)">
+                            <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Shipped" ${order.status === 'Shipped' ? 'selected' : ''}>Shipped</option>
+                            <option value="Delivered" ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                            <option value="Cancelled" ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                        </select>
+                    `;
+
+                    tableHtml += `
+                        <tr>
+                            <td data-label="Order ID">#${order.id}</td>
+                            <td data-label="Date">${order.date}</td>
+                            <td data-label="Customer">${order.customerName}</td>
+                            <td data-label="Items">${itemsString}</td>
+                            <td data-label="Total">¹ ${order.totalAmount}</td>
+                            <td data-label="Status">
+                                ${statusSelectHtml}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                tableHtml += `</tbody></table>`;
+                ordersTableContainerEl.innerHTML = tableHtml;
+            }
+
+            // Update Widgets
+            document.getElementById('total-orders-count').textContent = totalOrders;
+            document.getElementById('total-revenue-count').textContent = `¹ ${totalRevenue}`;
+            document.getElementById('pending-orders-count').textContent = pendingOrders;
+        }
+
+        /**
+         * Updates the order status on change and re-renders the dashboard.
+         * Made a global function so it can be called from the `onchange` attribute in the HTML.
+         * @param {number} orderId - The ID of the order.
+         * @param {string} newStatus - The new status.
+         */
+        window.updateOrder = (orderId, newStatus) => {
+            // Visually update the dropdown class immediately
+            const selectEl = document.querySelector(`.status-select[onchange="updateOrder(${orderId}, this.value)"]`);
+            if (selectEl) {
+                selectEl.className = 'status-select'; // Reset classes
+                selectEl.classList.add(`status-${newStatus.toLowerCase()}`);
+            }
+
+            // Call the core logic from script.js
+            if (typeof updateOrderStatus === 'function') {
+                updateOrderStatus(orderId, newStatus);
+                // Re-render the dashboard to update the widget counts
+                renderAdminDashboard(); 
+            }
+        }
+
+        // Initial setup on page load
+        document.addEventListener('DOMContentLoaded', () => {
+             // Delay to ensure script.js has run initializeProducts and set up listeners
+             setTimeout(() => {
+                if (typeof initializeProducts === 'function') {
+                    initializeProducts(); // Ensure products array is populated
+                }
+                renderAdminDashboard();
+            }, 50); 
+        });
+
+    </script>
+</body>
+</html>
